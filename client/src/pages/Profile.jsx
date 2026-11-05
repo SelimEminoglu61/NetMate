@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Header from "../components/Header";
 
 function Profile() {
@@ -8,11 +8,7 @@ function Profile() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    getUserData();
-  }, []);
-
-  const getUserData = async () => {
+  const getUserData = useCallback(async () => {
     const token = sessionStorage.getItem("token");
 
     if (!token) {
@@ -51,7 +47,11 @@ function Profile() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    getUserData();
+  }, [getUserData]);
 
   const [activeTab, setActiveTab] = useState("posts");
   const [isOpenEditProfile, setIsOpenEditProfile] = useState(false);
@@ -66,7 +66,10 @@ function Profile() {
     posts: 89,
   });
 
-  const [editForm, setEditForm] = useState(profileData);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+
+  const [editForm, setEditForm] = useState({ name: "", surname: "", bio: "" });
   const [suggestionsPersons, setSuggestionsPersons] = useState([
     { id: 1, name: "Alice", username: "@alice", isFollowing: false },
     { id: 2, name: "Bob", username: "@bob", isFollowing: false },
@@ -74,14 +77,63 @@ function Profile() {
   ]);
 
   const handleOpenEditProfile = () => {
-    setEditForm(profileData);
+    if (!user) {
+      return;
+    }
+
+    setSaveError(null);
+
+    setEditForm({
+      name: user.name,
+      surname: user.surname,
+      bio: user.bio ?? "",
+    });
     setIsOpenEditProfile(true);
   };
 
-  const handleEditProfile = (event) => {
-    event.preventDefault();
-    setProfileData(editForm);
-    setIsOpenEditProfile(false);
+  const handleEditProfile = async (event) => {
+    try {
+      event.preventDefault();
+
+      setIsSaving(true);
+      setSaveError(null);
+
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        setSaveError("No token found");
+        setIsSaving(false);
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      const response = await fetch("http://localhost:5000/api/users/me", {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(editForm),
+      });
+
+      if (response.status === 401) {
+        sessionStorage.removeItem("token");
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      if (response.ok) {
+        await getUserData();
+        setIsOpenEditProfile(false);
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update profile");
+      }
+    } catch (error) {
+      setSaveError(error.message || "Failed to update profile.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleEditChange = (event) => {
@@ -206,10 +258,11 @@ function Profile() {
                     <div>
                       <h2>{user.name}</h2>
                       <p>{user.surname}</p>
+                      <p>{user.bio}</p>
                     </div>
                   )}
                   <p>Username: {profileData.username}</p>
-                  <p>Bio: {profileData.bio}</p>
+
                   <p>Location: {profileData.location}</p>
                   <p>Joined: {profileData.joined}</p>
                 </div>
@@ -331,12 +384,12 @@ function Profile() {
                 value={editForm.name}
                 onChange={handleEditChange}
               />
-              <label htmlFor="username">Username:</label>
+              <label htmlFor="surname">Surname:</label>
               <input
                 type="text"
-                id="username"
-                name="username"
-                value={editForm.username}
+                id="surname"
+                name="surname"
+                value={editForm.surname}
                 onChange={handleEditChange}
               />
               <label htmlFor="bio">Bio:</label>
@@ -346,7 +399,10 @@ function Profile() {
                 value={editForm.bio}
                 onChange={handleEditChange}
               ></textarea>
-              <button type="submit">Save Changes</button>
+              {saveError && <p className="error">{saveError}</p>}
+              <button type="submit" disabled={isSaving}>
+                {isSaving ? "Saving..." : "Save Changes"}
+              </button>
             </form>
           </div>
         </div>

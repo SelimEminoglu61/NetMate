@@ -47,6 +47,7 @@ const LoginForm = () => {
 
         if (response.ok) {
           sessionStorage.setItem("token", data.token);
+          console.log("Token stored in sessionStorage:", data.token);
 
           toast.success("Success! Welcome To NetMate", {
             position: "top-right",
