@@ -54,14 +54,16 @@ function RegisterForm() {
           },
         );
 
-        if (!response.ok) {
-          throw new Error("Failed to register");
-        }
+        const data = await response.json();
 
-        toast.success("Success! Navigating to Login", {
-          position: "top-right",
-        });
-        setTimeout(() => navigate("/login"), 2000);
+        if (!response.ok) {
+          toast.error(data.message, { position: "top-right" });
+        } else {
+          toast.success("Success! Navigating to Login", {
+            position: "top-right",
+          });
+          setTimeout(() => navigate("/login"), 2000);
+        }
       } catch (err) {
         toast.error("Failed register: " + err, {
           position: "top-right",

@@ -2,42 +2,59 @@ const express = require("express");
 const router = express.Router();
 const connectDb = require("../db.js");
 const bcrypt = require("bcrypt");
-const saltRounds = 10;
 const jwt = require("jsonwebtoken");
 
 router.post("/getLogin", async (req, res) => {
   try {
+    if (
+      typeof req.body !== "object" ||
+      req.body === null ||
+      Array.isArray(req.body)
+    ) {
+      return res.status(400).json({ message: "Invalid request body" });
+    }
+
+    const { email, password } = req.body;
+
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      email.trim() === "" ||
+      password.trim() === ""
+    ) {
+      return res.status(400).json({
+        message: "Email and password are required and must be strings",
+      });
+    }
+
     const db = await connectDb();
     const newUsers = db.collection("Users");
-    const { email } = req.body;
-    const account = await newUsers.findOne({ email });
 
-    if (account != null) {
-      const isMatch = await bcrypt.compare(
-        req.body.password,
-        account.hashedPassword,
-      );
+    const normalizedEmail = email.trim().toLowerCase();
 
-      if (isMatch == true) {
-        const token = jwt.sign(
-          { userId: account._id },
-          process.env.JWT_SECRET_KEY,
-          { expiresIn: "2h" },
-        );
+    const account = await newUsers.findOne({ email: normalizedEmail });
 
-        res.status(200).json({
-          message: "Login Succesful",
-          token,
-          user: { id: account._id, email: account.email },
-        });
-      } else {
-        res
-          .status(401)
-          .json({ success: false, message: "İncorrect İnformation" });
-      }
-    } else {
-      res.status(404).json({ success: false, message: "Not Found Account" });
+    if (!account) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid email or password" });
     }
+
+    const isMatch = await bcrypt.compare(password, account.hashedPassword);
+
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid email or password" });
+    }
+
+    const token = jwt.sign(
+      { userId: account._id, tokenVersion: account.tokenVersion ?? 0 },
+      process.env.JWT_SECRET_KEY,
+      { expiresIn: "2h" },
+    );
+
+    res.status(200).json({ success: true, token });
   } catch (err) {
     console.error("Giriş hatası:", err.name, err.message);
 

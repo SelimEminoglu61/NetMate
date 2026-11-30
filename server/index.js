@@ -8,16 +8,32 @@ const PORT = process.env.PORT || 5000;
 const registerRoute = require("./routes/getRegister");
 const loginRoute = require("./routes/getLogin");
 const UserRoutes = require("./routes/userRoutes");
+const connectDb = require("./db.js");
 
-/*
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log(decoded); // { id: '123', email: 'selim@example.com', iat: ..., exp: ... }
-} catch (err) {
-  console.error("Token geçersiz veya süresi dolmuş");
-}
+const { rateLimit } = require("express-rate-limit");
 
-const token = jwt.sign(user, secretKey, { expiresIn: "1h" });*/
+const LoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    message: "Çok fazla deneme yaptınız. Lütfen daha sonra tekrar deneyin.",
+  },
+});
+
+const RegisterLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Çok fazla deneme yaptınız. Lütfen daha sonra tekrar deneyin.",
+  },
+});
 
 app.use(
   cors({
@@ -27,8 +43,8 @@ app.use(
 );
 app.use(express.json());
 
-app.use("/api/register", registerRoute);
-app.use("/api/login", loginRoute);
+app.use("/api/register", RegisterLimiter, registerRoute);
+app.use("/api/login", LoginLimiter, loginRoute);
 app.use("/api/users", UserRoutes);
 
 app.get("/api/test", authMiddleware, (req, res) => {
@@ -38,6 +54,18 @@ app.get("/api/test", authMiddleware, (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Sunucu çalışıyor: http://localhost:${PORT}`);
-});
+async function startServer() {
+  try {
+    const db = await connectDb();
+    await db.collection("Users").createIndex({ email: 1 }, { unique: true });
+
+    app.listen(PORT, () => {
+      console.log(`Sunucu çalışıyor: http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("sunucu hatası:", error.name, error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
