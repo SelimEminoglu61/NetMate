@@ -171,8 +171,11 @@ router.patch("/me/password", auth, async (req, res) => {
     const hashedNewPassword = await bcrypt.hash(newPassword, 10);
 
     const result = await newUsers.updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: { hashedPassword: hashedNewPassword } },
+      { _id: new ObjectId(userId), hashedPassword: user.hashedPassword },
+      {
+        $set: { hashedPassword: hashedNewPassword },
+        $inc: { tokenVersion: 1 },
+      },
     );
 
     if (result.matchedCount === 0) {

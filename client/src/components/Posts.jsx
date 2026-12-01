@@ -73,8 +73,12 @@ function Posts({ posts, setPosts }) {
         <div className="postCard" key={post.id}>
           <div className="postCardHeader">
             <div className="postCardUser">{post.user}</div>
-            <div className="postCardDate">2 hours ago</div>
+            <div className="postCardDate">
+              {post.createdAt &&
+                new Date(post.createdAt).toLocaleString("tr-TR")}
+            </div>
           </div>
+          <h3>{post.title}</h3>
           <div className="postCardContent">{post.content}</div>
           <div className="postCardActions">
             <button

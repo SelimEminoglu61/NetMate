@@ -8,6 +8,7 @@ const PORT = process.env.PORT || 5000;
 const registerRoute = require("./routes/getRegister");
 const loginRoute = require("./routes/getLogin");
 const UserRoutes = require("./routes/userRoutes");
+const postRoutes = require("./routes/postPosts");
 const connectDb = require("./db.js");
 
 const { rateLimit } = require("express-rate-limit");
@@ -46,6 +47,7 @@ app.use(express.json());
 app.use("/api/register", RegisterLimiter, registerRoute);
 app.use("/api/login", LoginLimiter, loginRoute);
 app.use("/api/users", UserRoutes);
+app.use("/api/posts", postRoutes);
 
 app.get("/api/test", authMiddleware, (req, res) => {
   res.json({

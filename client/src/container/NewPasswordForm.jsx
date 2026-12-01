@@ -85,13 +85,14 @@ function NewPasswordForm() {
         setErrors(data.message || "Şifre güncellenirken bir hata oluştu.");
         return;
       }
-
       toast.success("Şifre başarıyla güncellendi.");
       setFormData({
         oldPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
+      sessionStorage.removeItem("token");
+      navigate("/login", { replace: true });
     } catch {
       setErrors("Şifre güncellenirken bir hata oluştu.");
     } finally {
