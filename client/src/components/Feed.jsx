@@ -47,8 +47,7 @@ function Feed() {
         user: post.author
           ? `${post.author.name} ${post.author.surname}`.trim()
           : "Unknown User",
-        likeNumber: 0,
-        liked: false,
+
         showComments: false,
         comments: [],
       }));
