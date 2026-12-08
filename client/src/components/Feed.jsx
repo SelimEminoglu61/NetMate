@@ -49,7 +49,6 @@ function Feed() {
           : "Unknown User",
 
         showComments: false,
-        comments: [],
       }));
 
       setPosts(feedPosts);

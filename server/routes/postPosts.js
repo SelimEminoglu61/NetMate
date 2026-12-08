@@ -84,11 +84,20 @@ router.get("/", authMiddleware, async (req, res) => {
             preserveNullAndEmptyArrays: true,
           },
         },
+        {
+          $lookup: {
+            from: "Comments",
+            localField: "_id",
+            foreignField: "postId",
+            pipeline: [{ $count: "total" }],
+            as: "commentStats",
+          },
+        },
       ])
       .toArray();
 
     const postsWithPermissions = posts.map((post) => {
-      const { likedBy = [], ...postData } = post;
+      const { likedBy = [], commentStats = [], ...postData } = post;
       const isOwner = post.authorId.toString() === req.user.userId;
 
       return {
@@ -97,6 +106,7 @@ router.get("/", authMiddleware, async (req, res) => {
         canEdit: isOwner,
         likeNumber: likedBy.length,
         liked: likedBy.some((userId) => userId.toString() === req.user.userId),
+        commentNumber: commentStats.length > 0 ? commentStats[0].total : 0,
       };
     });
 

@@ -1,9 +1,9 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import LikesDialog from "./LikesDialog";
+import CommentSections from "./CommentSections";
 
 function Posts({ posts, setPosts }) {
-  const [commentsDrafts, setCommentsDrafts] = useState({});
   const [deletingPostId, setDeletingPostId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const navigate = useNavigate();
@@ -192,39 +192,6 @@ function Posts({ posts, setPosts }) {
     }
   };
 
-  const handleCommentSubmit = (e, postId) => {
-    e.preventDefault();
-    const commentContent = commentsDrafts[postId]?.trim();
-
-    if (!commentContent) {
-      return;
-    }
-
-    setPosts((prevPosts) =>
-      prevPosts.map((post) => {
-        if (post.id === postId && commentContent) {
-          return {
-            ...post,
-            comments: [
-              ...post.comments,
-              {
-                id: Date.now(),
-                user: "Current User",
-                content: commentContent,
-              },
-            ],
-          };
-        }
-        return post;
-      }),
-    );
-
-    setCommentsDrafts((prevDrafts) => ({
-      ...prevDrafts,
-      [postId]: "",
-    }));
-  };
-
   const handleLikeClick = async (post) => {
     if (likingPostId !== null || isUpdating || deletingPostId !== null) return;
 
@@ -297,6 +264,29 @@ function Posts({ posts, setPosts }) {
     );
   };
 
+  const handleCommentCreated = (postId) => {
+    setPosts((previousPosts) =>
+      previousPosts.map((post) =>
+        post.id === postId
+          ? { ...post, commentNumber: post.commentNumber + 1 }
+          : post,
+      ),
+    );
+  };
+
+  const handleCommentDeleted = (postId) => {
+    setPosts((previousPosts) =>
+      previousPosts.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              commentNumber: Math.max(0, post.commentNumber - 1),
+            }
+          : post,
+      ),
+    );
+  };
+
   return (
     <div>
       {likeError && <p role="alert">{likeError}</p>}
@@ -366,39 +356,15 @@ function Posts({ posts, setPosts }) {
               className="commentButton"
               onClick={() => handleCommentClick(post.id)}
             >
-              <p>Leave a comment</p>
+              <p>{post.commentNumber} Yorum</p>
             </button>
           </div>
           {post.showComments && (
-            <form
-              onSubmit={(e) => handleCommentSubmit(e, post.id)}
-              className="postCardComments"
-            >
-              <input
-                type="text"
-                placeholder="Write a comment..."
-                value={commentsDrafts[post.id] || ""}
-                onChange={(e) =>
-                  setCommentsDrafts({
-                    ...commentsDrafts,
-                    [post.id]: e.target.value,
-                  })
-                }
-              />
-              <button type="submit">Send Comment</button>
-            </form>
-          )}
-          {post.showComments && (
-            <div className="postCardCommentsList">
-              {post.comments.map((comment) => (
-                <div className="postCardComment" key={comment.id}>
-                  <div className="postCardCommentUser">{comment.user}</div>
-                  <div className="postCardCommentContent">
-                    {comment.content}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CommentSections
+              postId={post.id}
+              onCommentCreated={handleCommentCreated}
+              onCommentDeleted={handleCommentDeleted}
+            />
           )}
         </div>
       ))}

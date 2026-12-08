@@ -9,6 +9,7 @@ const registerRoute = require("./routes/getRegister");
 const loginRoute = require("./routes/getLogin");
 const UserRoutes = require("./routes/userRoutes");
 const postRoutes = require("./routes/postPosts");
+const commentRoutes = require("./routes/commentRoutes");
 const connectDb = require("./db.js");
 
 const { rateLimit } = require("express-rate-limit");
@@ -48,6 +49,7 @@ app.use("/api/register", RegisterLimiter, registerRoute);
 app.use("/api/login", LoginLimiter, loginRoute);
 app.use("/api/users", UserRoutes);
 app.use("/api/posts", postRoutes);
+app.use("/api/posts", commentRoutes);
 
 app.get("/api/test", authMiddleware, (req, res) => {
   res.json({
@@ -60,6 +62,11 @@ async function startServer() {
   try {
     const db = await connectDb();
     await db.collection("Users").createIndex({ email: 1 }, { unique: true });
+    await db.collection("Comments").createIndex({
+      postId: 1,
+      createdAt: -1,
+      _id: -1,
+    });
 
     app.listen(PORT, () => {
       console.log(`Sunucu çalışıyor: http://localhost:${PORT}`);
